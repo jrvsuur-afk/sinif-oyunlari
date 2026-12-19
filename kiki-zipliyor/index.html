@@ -1,0 +1,1765 @@
+<!doctype html>
+<html lang="tr" data-ga-flow="off" data-ga-state="ready">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'self'">
+  <title>Kiki Zıplıyor</title>
+  <link rel="icon" href="data:,">
+  <style>
+:root {
+  --ink: #12304a;
+  --sky-top: #9fdcff;
+  --sky-low: #e3f6ff;
+  --grass: #79c94f;
+  --grass-dark: #4f9c32;
+  --water-top: #3bb3d6;
+  --water-low: #1b7ea6;
+  --pad: #4cae4f;
+  --pad-dark: #2f7d32;
+  --pad-light: #8bd96b;
+  --lotus: #ff8fb4;
+  --lotus-dark: #e05587;
+  --gold: #ffcc33;
+  --good: #2fbf71;
+  --soft-red: #ff9d7a;
+  --card: #fffdf6;
+  --pad-size: min(15vw, 25vh);
+  --font: "Trebuchet MS", "Segoe UI", "Nunito", "Arial Rounded MT Bold", Arial, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100dvh; height: 100%; overflow: hidden; background: var(--water-low); }
+body { font-family: var(--font); color: var(--ink); -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation; }
+button { font-family: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 5px solid var(--gold); outline-offset: 4px; }
+
+#stage {
+  position: fixed; inset: 0; overflow: hidden;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  align-items: center; justify-items: center;
+  padding: 1.6vh 2vw 3vh;
+}
+
+/* ---------- scenery ---------- */
+#sky { position: absolute; inset: 0 0 auto 0; height: 30%; background: linear-gradient(var(--sky-top), var(--sky-low)); z-index: 0; }
+.sun { position: absolute; right: 9%; top: 18%; width: 11vmin; height: 11vmin; border-radius: 50%;
+  background: radial-gradient(circle at 40% 40%, #fff6b0, var(--gold) 60%, #ffb800);
+  box-shadow: 0 0 0 1.4vmin rgba(255, 216, 77, .35), 0 0 0 3vmin rgba(255, 216, 77, .15);
+  animation: sun 6s ease-in-out infinite; }
+.cloud { position: absolute; height: 5vmin; width: 16vmin; border-radius: 5vmin; background: #fff; opacity: .9; }
+.cloud::before, .cloud::after { content: ""; position: absolute; background: #fff; border-radius: 50%; }
+.cloud::before { width: 7vmin; height: 7vmin; left: 3vmin; top: -3.5vmin; }
+.cloud::after { width: 5.5vmin; height: 5.5vmin; left: 8.5vmin; top: -2.5vmin; }
+.cloud.c1 { left: 8%; top: 30%; animation: drift 38s linear infinite; }
+.cloud.c2 { left: 52%; top: 18%; transform: scale(.75); animation: drift 52s linear infinite reverse; }
+#bank { position: absolute; left: 0; right: 0; top: 26%; height: 8%; z-index: 0;
+  background: radial-gradient(120% 140% at 50% 100%, var(--grass) 60%, var(--grass-dark) 61%, var(--grass) 70%);
+  border-radius: 0 0 50% 50% / 0 0 60% 60%; }
+#pond { position: absolute; left: 0; right: 0; bottom: 0; top: 31%; z-index: 0;
+  background: radial-gradient(140% 90% at 50% 0%, var(--water-top), var(--water-low)); }
+.ripple { position: absolute; border: .45vmin solid rgba(255, 255, 255, .35); border-radius: 50%; width: 12vmin; height: 3.4vmin;
+  animation: ripple 4s ease-out infinite; }
+.ripple.r1 { left: 12%; top: 58%; }
+.ripple.r2 { left: 72%; top: 30%; animation-delay: 1.3s; }
+.ripple.r3 { left: 44%; top: 82%; animation-delay: 2.6s; }
+.reeds { position: absolute; bottom: 0; width: 10vmin; height: 34vmin; }
+.reeds.left { left: 0; }
+.reeds.right { right: 0; transform: scaleX(-1); }
+.reeds::before, .reeds::after { content: ""; position: absolute; bottom: 0; width: 1.2vmin; border-radius: 1vmin; background: #3f8a2a; transform-origin: bottom center; animation: sway 5s ease-in-out infinite; }
+.reeds::before { left: 3vmin; height: 30vmin; box-shadow: 0 -2vmin 0 .2vmin #8a5a2b inset; }
+.reeds::after { left: 6vmin; height: 22vmin; animation-delay: -2s; }
+.fly { position: absolute; width: 4vmin; height: 1.2vmin; left: 20%; top: 12%; border-radius: 1vmin; background: #3a6ad8;
+  animation: fly 14s ease-in-out infinite; }
+.fly::before, .fly::after { content: ""; position: absolute; width: 2.4vmin; height: 1.4vmin; top: -1.3vmin; border-radius: 50%; background: rgba(255, 255, 255, .75); animation: wing .12s linear infinite alternate; }
+.fly::before { left: .4vmin; }
+.fly::after { left: 1.8vmin; }
+
+/* ---------- HUD ---------- */
+#hud { position: relative; z-index: 3; width: 100%; display: flex; align-items: center; gap: 1.6vmin; justify-content: space-between; }
+.pill { background: rgba(255, 255, 255, .92); border-radius: 99px; padding: .9vmin 2.2vmin; font-weight: 800;
+  font-size: clamp(16px, 3.1vmin, 34px); box-shadow: 0 .5vmin 0 rgba(18, 48, 74, .18); white-space: nowrap; }
+#dots { display: flex; gap: .8vmin; flex-wrap: wrap; justify-content: center; flex: 1; }
+.dot { width: 2vmin; height: 2vmin; min-width: 10px; min-height: 10px; border-radius: 50%; background: rgba(255, 255, 255, .6); border: .3vmin solid rgba(18, 48, 74, .25); }
+.dot.done { background: var(--good); border-color: #1d8a50; }
+.dot.star { background: var(--gold); border-color: #c99400; }
+.dot.now { background: #fff; border-color: var(--lotus-dark); transform: scale(1.35); }
+.dot.gap { margin-left: 1.4vmin; }
+.star-icon { color: #f0a500; }
+#star-pill.pop { animation: pop .5s ease; }
+.round-btn { width: max(48px, 7vmin); height: max(48px, 7vmin); border-radius: 50%; border: none; background: rgba(255, 255, 255, .92);
+  box-shadow: 0 .5vmin 0 rgba(18, 48, 74, .18); font-size: max(22px, 3.4vmin); display: grid; place-items: center; padding: 0; }
+.round-btn[aria-pressed="false"] { opacity: .65; }
+
+/* ---------- prompt ---------- */
+#prompt { position: relative; z-index: 3; margin: 1.2vh 0 0; font-size: clamp(26px, 6vmin, 72px); font-weight: 900;
+  color: #fff; text-shadow: 0 .5vmin 0 rgba(18, 48, 74, .45); text-align: center; letter-spacing: .02em; }
+
+/* ---------- board: lily pads ---------- */
+#board { position: relative; z-index: 2; width: 100%; height: 100%; display: grid; place-items: center; }
+#pads { display: flex; gap: min(2.4vw, 3vh); align-items: center; justify-content: center; }
+.pad { position: relative; width: var(--pad-size); height: var(--pad-size); display: grid; place-items: center; animation: bob 3.2s ease-in-out infinite; }
+.pad:nth-child(2) { animation-delay: -.6s; }
+.pad:nth-child(3) { animation-delay: -1.2s; }
+.pad:nth-child(4) { animation-delay: -1.8s; }
+.pad:nth-child(5) { animation-delay: -2.4s; }
+.pad svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1.2vmin 0 rgba(10, 60, 90, .35)); }
+.pad .num { position: relative; z-index: 1; font-size: calc(var(--pad-size) * .36); font-weight: 900; color: #fff;
+  text-shadow: 0 .45vmin 0 var(--pad-dark), 0 0 1vmin rgba(0, 0, 0, .25); line-height: 1; }
+.pad.gap svg path.leaf { fill: #bfe8b0; stroke: #fff; stroke-dasharray: 6 5; }
+.pad.gap .num { color: var(--lotus-dark); text-shadow: 0 .4vmin 0 #fff; animation: pulse 1.2s ease-in-out infinite; }
+.pad.filled .num { animation: pop .5s ease; }
+.pad.filled svg path.leaf { fill: #7fe07a; }
+.pad.wrong-shake { animation: shake .45s ease; }
+.pad.glow svg { filter: drop-shadow(0 0 2.4vmin #fff6a6) drop-shadow(0 1.2vmin 0 rgba(10, 60, 90, .35)); }
+
+.arrow { position: absolute; z-index: 2; transform: translate(-50%, -50%); background: #fff; color: var(--ink); border-radius: 99px;
+  font-weight: 900; font-size: clamp(16px, 3.4vmin, 40px); padding: .3vmin 1.6vmin; box-shadow: 0 .4vmin 0 rgba(18, 48, 74, .3);
+  animation: arrowIn .35s ease both; pointer-events: none; white-space: nowrap; }
+.arrow.down { background: #ffe3d6; }
+
+/* ---------- Kiki ---------- */
+#frog { position: absolute; z-index: 4; left: 0; top: 0; width: calc(var(--pad-size) * .66); height: calc(var(--pad-size) * .56);
+  min-width: 48px; min-height: 48px; border: none; background: transparent; padding: 0; transform-origin: 50% 90%; }
+#frog svg { width: 100%; height: 100%; overflow: visible; animation: breathe 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+#frog.croak svg { animation: croak .5s ease; }
+#frog.sad svg { animation: sad .6s ease; }
+#frog.happy svg { animation: happy .6s ease; }
+
+#bubble { position: absolute; z-index: 5; left: 50%; top: 2%; transform: translateX(-50%); background: #fff; border-radius: 3vmin;
+  padding: 1.2vmin 3vmin; font-size: clamp(20px, 4.4vmin, 52px); font-weight: 900; box-shadow: 0 .7vmin 0 rgba(18, 48, 74, .25);
+  opacity: 0; transition: opacity .15s; text-align: center; max-width: 80vw; pointer-events: none; }
+#bubble:not(.show) { visibility: hidden; }
+#bubble.show { opacity: 1; animation: pop .35s ease; }
+#bubble.good { color: #188a4c; }
+#bubble.try { color: #c2410c; }
+#bubble .hint { display: block; font-size: .7em; color: var(--ink); margin-top: .4vmin; }
+
+/* ---------- choices: lotus flowers ---------- */
+#choices { position: relative; z-index: 3; display: flex; gap: 5vmin; justify-content: center; align-items: center; min-height: 20vmin; }
+.choice { position: relative; min-width: max(96px, 20vmin); height: max(88px, 18vmin); border: none; border-radius: 9vmin; padding: 0 3vmin;
+  background: radial-gradient(circle at 50% 30%, #fff0f5, var(--lotus) 70%); box-shadow: 0 1.1vmin 0 var(--lotus-dark), 0 1.8vmin 2vmin rgba(10, 60, 90, .35);
+  font-size: clamp(34px, 9vmin, 110px); font-weight: 900; color: var(--ink); line-height: 1; display: grid; place-items: center;
+  transition: transform .08s ease, box-shadow .08s ease, filter .2s; }
+.choice:hover:not(:disabled) { filter: brightness(1.05); transform: translateY(-.6vmin); }
+.choice:active:not(:disabled), .choice.pressed { transform: translateY(1vmin); box-shadow: 0 .2vmin 0 var(--lotus-dark), 0 .6vmin 1vmin rgba(10, 60, 90, .3); }
+.choice::before { content: ""; position: absolute; left: 50%; top: -2.2vmin; width: 6vmin; height: 4.4vmin; transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 100%, #ffd1e0 50%, transparent 52%); pointer-events: none; }
+.choice.rule { min-width: max(150px, 27vmin); font-size: clamp(30px, 8vmin, 96px); }
+.choice .sub { display: block; font-size: clamp(15px, 3vmin, 34px); font-weight: 800; margin-top: .6vmin; }
+.choice:disabled { cursor: default; }
+.choice.no { background: #d9dde2; box-shadow: 0 .6vmin 0 #a7adb5; color: #7b8590; animation: none; }
+.choice.no::after { content: "✗"; position: absolute; right: 1.6vmin; top: .8vmin; font-size: .45em; color: #c2410c; }
+.choice.yes { background: radial-gradient(circle at 50% 30%, #f3fff2, #8be38a 70%); box-shadow: 0 1.1vmin 0 #2f9a43; animation: pop .45s ease; }
+.choice.wobble { animation: shake .45s ease; }
+.choice.rest { opacity: .55; }
+
+/* ---------- level banner ---------- */
+#banner { position: absolute; z-index: 6; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none;
+  background: var(--card); border-radius: 4vmin; padding: 2.4vmin 5vmin; text-align: center; box-shadow: 0 1.2vmin 0 rgba(18, 48, 74, .25); }
+#banner.show { animation: banner 1.6s ease both; }
+#banner-num { display: block; font-size: clamp(18px, 3.6vmin, 40px); font-weight: 800; color: var(--lotus-dark); }
+#banner-name { display: block; font-size: clamp(28px, 7vmin, 84px); font-weight: 900; }
+
+#confetti { position: absolute; inset: 0; z-index: 7; pointer-events: none; overflow: hidden; }
+.bit { position: absolute; width: 1.6vmin; height: 1.6vmin; border-radius: 50%; animation: burst .9s ease-out forwards; }
+
+/* ---------- start / end screens ---------- */
+.screen { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(12, 60, 90, .35); }
+.screen[hidden] { display: none; }
+.card { background: var(--card); border-radius: 5vmin; padding: 3vmin 6vmin 4vmin; text-align: center; max-width: min(92vw, 1100px);
+  box-shadow: 0 1.6vmin 0 rgba(18, 48, 74, .25); animation: pop .4s ease; }
+.card h2 { margin: .6vmin 0 1.4vmin; font-size: clamp(34px, 8vmin, 96px); font-weight: 900; color: #1f7a33; line-height: 1.05; }
+.card p { margin: 0 0 3vmin; font-size: clamp(22px, 4.6vmin, 54px); font-weight: 700; line-height: 1.25; }
+.hero-frog { width: 22vmin; height: 18vmin; margin: 0 auto; }
+.hero-frog svg { width: 100%; height: 100%; animation: breathe 2.4s ease-in-out infinite; transform-origin: 50% 100%; }
+.big-btn { border: none; border-radius: 99px; background: var(--good); color: #fff; font-weight: 900; font-size: clamp(30px, 7vmin, 84px);
+  padding: 1.6vmin 9vmin; box-shadow: 0 1.2vmin 0 #1d8a50; min-height: 64px; }
+.big-btn:active { transform: translateY(1vmin); box-shadow: 0 .2vmin 0 #1d8a50; }
+/* The kernel's run history stays out of sight: the class only needs the stars. */
+#history { display: none !important; }
+#end-stars { font-size: clamp(30px, 7vmin, 80px); color: #f0a500; letter-spacing: .1em; margin-bottom: 1.4vmin; }
+#end-stars .big { font-size: 1.3em; }
+#end.won .card h2 { color: #c27c00; }
+
+/* ---------- motion ---------- */
+@keyframes bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-.8vmin) rotate(1.5deg); } }
+@keyframes breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, .97); } }
+@keyframes croak { 0% { transform: scale(1); } 30% { transform: scale(1.15, .85); } 60% { transform: scale(.92, 1.1); } 100% { transform: scale(1); } }
+@keyframes sad { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-8deg); } 75% { transform: rotate(8deg); } }
+@keyframes happy { 0% { transform: translateY(0); } 40% { transform: translateY(-18%) scale(1.05); } 100% { transform: translateY(0); } }
+@keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-1.4vmin); } 40% { transform: translateX(1.4vmin); } 60% { transform: translateX(-.9vmin); } 80% { transform: translateX(.9vmin); } }
+@keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -.8vmin; } }
+@keyframes arrowIn { from { opacity: 0; transform: translate(-50%, 0) scale(.5); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes ripple { 0% { transform: scale(.4); opacity: 0; } 30% { opacity: 1; } 100% { transform: scale(1.8); opacity: 0; } }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(4deg); } }
+@keyframes fly { 0% { transform: translate(0, 0); } 25% { transform: translate(40vw, 6vh); } 50% { transform: translate(62vw, -4vh); } 75% { transform: translate(20vw, 10vh); } 100% { transform: translate(0, 0); } }
+@keyframes wing { from { transform: scaleY(1); } to { transform: scaleY(.3); } }
+@keyframes drift { from { translate: -10vw 0; } to { translate: 70vw 0; } }
+@keyframes sun { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes banner { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 25%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -60%) scale(.95); } }
+@keyframes burst { from { transform: translate(0, 0) scale(1); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.3); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media (max-aspect-ratio: 1/1) {
+  :root { --pad-size: min(17vw, 20vh); }
+  #pads { gap: 1.4vw; }
+  #choices { gap: 3vw; }
+}
+html:not([data-ga-state="playing"]) #pause { visibility: hidden; }
+
+</style>
+</head>
+<body>
+  <main id="stage" data-ga-world data-ga-art-stage data-ga-world-surface>
+    <div id="sky" aria-hidden="true">
+      <div class="sun"></div>
+      <div class="cloud c1"></div>
+      <div class="cloud c2"></div>
+    </div>
+    <div id="bank" aria-hidden="true"></div>
+    <div id="pond" aria-hidden="true">
+      <div class="ripple r1"></div>
+      <div class="ripple r2"></div>
+      <div class="ripple r3"></div>
+      <div class="reeds left"></div>
+      <div class="reeds right"></div>
+      <div class="fly"></div>
+    </div>
+
+    <header id="hud" data-ga-hud>
+      <div id="level-pill" class="pill"></div>
+      <div id="dots" data-ga-meter aria-hidden="true"></div>
+      <div id="star-pill" class="pill" data-ga-hud="critical"><span class="star-icon" aria-hidden="true">★</span> <span id="star-count">0</span></div>
+      <button type="button" id="sound" class="round-btn" aria-pressed="true"></button>
+      <button type="button" id="pause" class="round-btn" data-ga-ui="pause"></button>
+    </header>
+
+    <h1 id="prompt" data-ga-prompt></h1>
+
+    <div id="board">
+      <div id="pads"></div>
+      <button type="button" id="frog" data-ga-action="vrak" data-ga-world-object></button>
+      <div id="bubble" data-ga-feedback role="status" aria-live="polite"></div>
+    </div>
+
+    <div id="choices"></div>
+
+    <div id="banner" aria-hidden="true"><span id="banner-num"></span><span id="banner-name"></span></div>
+    <div id="confetti" aria-hidden="true"></div>
+
+    <section id="start-screen" class="screen" role="dialog" aria-modal="true" aria-labelledby="start-title">
+      <div class="card">
+        <div class="hero-frog" aria-hidden="true"></div>
+        <h2 id="start-title" data-ga-copy="title"></h2>
+        <p id="goal" data-ga-goal></p>
+        <button type="button" id="start" class="big-btn" data-ga-ui="start"></button>
+      </div>
+    </section>
+
+    <section id="end" class="screen" role="dialog" aria-modal="true" aria-labelledby="end-title" hidden>
+      <div class="card">
+        <div class="hero-frog" aria-hidden="true"></div>
+        <h2 id="end-title"></h2>
+        <div id="end-stars" aria-hidden="true"></div>
+        <p id="end-line" data-ga-cause></p>
+        <div id="history" data-ga-history-container hidden><p data-ga-history-label></p><ol data-ga-history></ol></div>
+        <button type="button" id="restart" class="big-btn" data-ga-ui="restart"></button>
+      </div>
+    </section>
+    <section id="paused-screen" class="screen" role="dialog" aria-modal="true" aria-labelledby="paused-title" hidden>
+      <div class="card">
+        <div class="hero-frog" aria-hidden="true"></div>
+        <h2 id="paused-title"></h2>
+        <p id="paused-line"></p>
+        <button type="button" id="resume" class="big-btn" data-ga-ui="resume"></button>
+      </div>
+    </section>
+  </main>
+  <script>
+// Game-Anything kernel: turns a pure rules definition into window.__GA__.
+// The random generator lives inside the state, so reset/snapshot/restore are exact for free.
+(function () {
+  const saveOptions = new WeakMap();
+
+  function makeKernel(def, makeReset) {
+    let S = null;
+    const listeners = [];
+    let quiet = false;
+    const clone = (x) => JSON.parse(JSON.stringify(x));
+
+    function rand() {
+      S._rng = (S._rng + 0x6d2b79f5) >>> 0;
+      let t = S._rng;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    const tools = {
+      rand,
+      int: (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1)),
+      pick: (arr) => arr[Math.floor(rand() * arr.length)],
+      chance: (p) => rand() < p,
+      log: (text, kind) => { S.log.push({ t: S.turn, text, kind: kind || 'info' }); if (S.log.length > 60) S.log.shift(); },
+    };
+    const emit = (ev, a) => { if (!quiet) listeners.forEach((f) => f(ev, a)); };
+    // A synchronous rules probe can suppress view notifications while it explores a snapshot.
+    function withoutNotifications(run) {
+      const previous = quiet;
+      quiet = true;
+      try { return run(); }
+      finally { quiet = previous; }
+    }
+
+    function resetTask(input) {
+      if (!input?.split) return resetState(input?.seed ?? input);
+      const { seed, split, difficulty, scenario } = input;
+      const descriptor = { seed, split, difficulty, ...(scenario === undefined ? {} : { scenario }) };
+      // Independent task RNG, matching agent-api/js/env-runtime.mjs.
+      let state = seed >>> 0;
+      const random = () => {
+        state = (state + 0x6d2b79f5) >>> 0;
+        let t = Math.imul(state ^ (state >>> 15), state | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const spec = def.env.task(clone(descriptor), random);
+      resetState(seed, current => def.env.setup(current, clone({ ...descriptor, spec })), descriptor);
+    }
+    function resetState(seed, setup, descriptor) {
+      seed = (seed >>> 0) || 1;
+      S = { _rng: Math.imul(seed, 2654435761) >>> 0, seed, turn: 0, log: [] };
+      Object.assign(S, def.init(seed, tools));
+      if (setup) setup(S);
+      emit('reset', descriptor);
+    }
+    function status() { return def.status(S); }
+    function legalActions() { return status() === 'playing' ? def.actions(S) : []; }
+    function find(a) {
+      const id = typeof a === 'string' ? a : a && a.id;
+      return legalActions().find((x) => x.id === id);
+    }
+    function step(a) {
+      const act = find(a);
+      if (!act) return false;
+      def.apply(S, act, tools);
+      S.turn += 1;
+      emit('step', act);
+      return true;
+    }
+    const kernel = {
+      def,
+      on: (f) => listeners.push(f),
+      get S() { return S; },
+      pauseFocus,
+      api: {
+        version: 1,
+        withoutNotifications,
+        reset: makeReset ? makeReset(resetState) : resetTask,
+        state: () => clone(S),
+        status,
+        legalActions: () => clone(legalActions()),
+        step,
+        progress: () => Math.max(0, Math.min(1, def.progress(S))),
+        snapshot: () => clone(S),
+        restore: (snap) => { S = clone(snap); emit('restore'); },
+        actionTags: (a) => { const act = find(a); return act && def.tags ? def.tags(S, act) : []; },
+        phase: () => (def.phase ? String(def.phase(S)) : 'all'),
+      },
+    };
+    if (def.save) saveOptions.set(kernel.api, { ...def.save, def });
+    return kernel;
+  }
+
+  const resultOutcomes = new Set(['won', 'lost', 'draw']);
+
+  function checkpointSlot(game) {
+    const options = saveOptions.get(game);
+    const query = new URLSearchParams(location.search);
+    if (!options || ['seed', 'fast'].some((key) => query.has(key))) return;
+    const { id, version, level, validate, def } = options;
+    if (typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id) ||
+        !Number.isSafeInteger(version) || version < 1 ||
+        typeof level !== 'function' || typeof validate !== 'function') return;
+
+    const prefix = 'ga-continue:' + id + ':';
+    const key = prefix + version;
+    const uint32 = (n) => Number.isInteger(n) && n >= 0 && n <= 0xffffffff;
+    const validLevel = (value) => typeof value === 'string' ? value.length > 0 : Number.isSafeInteger(value);
+    let storage, expected, saved, notice;
+
+    function load() {
+      saved = notice = undefined;
+      try {
+        expected = storage.getItem(key);
+        if (expected === null) {
+          if (Object.keys(storage).some((name) =>
+            name.startsWith(prefix) && name !== key && /^\d+$/.test(name.slice(prefix.length)))) notice = 'version';
+          return;
+        }
+      } catch {
+        notice = 'blocked';
+        return;
+      }
+      try {
+        const entry = JSON.parse(expected);
+        if (Number.isSafeInteger(entry?.version) && entry.version !== version) {
+          notice = 'version';
+          return;
+        }
+        const snapshot = entry?.snapshot;
+        if (entry?.id === id && entry.version === version && snapshot &&
+            uint32(entry.seed) && entry.seed > 0 && snapshot.seed === entry.seed &&
+            uint32(snapshot._rng) && Number.isSafeInteger(snapshot.turn) && snapshot.turn > 0 &&
+            Array.isArray(snapshot.log) && validLevel(entry.level) && level(snapshot) === entry.level &&
+            validate(snapshot) === true && def.status(snapshot) === 'playing' && Array.isArray(def.actions(snapshot))) {
+          saved = entry;
+          return;
+        }
+      } catch { /* The record could not be parsed or validated by the game. */ }
+      notice = 'invalid';
+    }
+
+    try {
+      storage = window.localStorage;
+      const probe = prefix + 'probe:' + crypto.getRandomValues(new Uint32Array(1))[0];
+      storage.setItem(probe, '');
+      storage.removeItem(probe);
+      load();
+    } catch {
+      storage = undefined;
+      notice = 'blocked';
+    }
+
+    function commit(value) {
+      if (!storage) return;
+      try {
+        // A tab that has seen a different revision leaves that revision alone.
+        if (storage.getItem(key) !== expected) {
+          notice = 'changed';
+          return;
+        }
+        if (value === null) storage.removeItem(key);
+        else storage.setItem(key, value);
+        expected = value;
+        notice = undefined;
+      } catch { notice = 'blocked'; }
+    }
+
+    return {
+      get saved() { return saved; },
+      get notice() { return notice; },
+      resume() {
+        if (!saved) return false;
+        try {
+          if (storage.getItem(key) !== expected) {
+            load();
+            notice ??= 'changed';
+            return false;
+          }
+        } catch {
+          saved = undefined;
+          notice = 'blocked';
+          return false;
+        }
+        const { snapshot } = saved;
+        saved = undefined;
+        game.restore(snapshot);
+        return true;
+      },
+      write() {
+        if (!storage || saved) return;
+        try {
+          const snapshot = game.snapshot();
+          const currentLevel = level(snapshot);
+          if (!validLevel(currentLevel)) throw new Error('Missing checkpoint level');
+          commit(JSON.stringify({ id, version, level: currentLevel, seed: snapshot.seed, snapshot }));
+        } catch { notice = 'invalid'; }
+      },
+      discard() {
+        saved = undefined;
+        if (expected !== null && expected !== undefined) commit(null);
+      },
+    };
+  }
+
+  function continueControls(panel, currentSlot, restart, ready, training) {
+    const start = panel?.querySelector('[data-ga-ui="start"]');
+    if (!start) return () => {};
+    start.dataset.gaContinueStart = '';
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.className = 'ga-button';
+    reset.dataset.gaUi = 'reset';
+    start.after(reset);
+    const note = document.createElement('p');
+    note.setAttribute('role', 'status');
+    note.dataset.gaSaveNotice = '';
+    start.before(note);
+    const copy = {
+      en: { start: 'Start', resume: 'Continue', reset: 'Restart',
+        invalid: 'The saved game is damaged. You can start a new game.',
+        version: 'This version cannot open the saved game. You can start a new game.',
+        blocked: 'Progress cannot be saved here. You can still play.',
+        changed: 'The save changed in another tab.' },
+      zh: { start: '开始', resume: '继续', reset: '重新开始',
+        invalid: '存档已损坏。你可以开始新的一局。',
+        version: '当前版本无法打开存档。你可以开始新的一局。',
+        blocked: '这里无法保存进度，但仍然可以游玩。',
+        changed: '另一个标签页更改了存档。' },
+    };
+    function render() {
+      const slot = currentSlot();
+      const lang = /^zh/i.test(document.documentElement.lang) ? copy.zh : copy.en;
+      const canContinue = ready() && !training() && Boolean(slot?.saved);
+      const wasDisabled = start.disabled;
+      start.disabled = Boolean(slot) && !ready();
+      start.textContent = canContinue ? lang.resume : lang.start;
+      reset.textContent = lang.reset;
+      reset.hidden = !canContinue;
+      note.textContent = training() ? '' : lang[slot?.notice] ?? '';
+      note.hidden = !note.textContent;
+      const instruction = panel.querySelector('[data-ga-start-instruction], #rules');
+      if (instruction) instruction.hidden = canContinue;
+      if (wasDisabled && !start.disabled && !panel.hidden && document.activeElement === document.body) {
+        start.focus({ preventScroll: true });
+      }
+    }
+    start.addEventListener('click', (event) => {
+      const slot = currentSlot();
+      if (training() || !slot?.saved) return;
+      const restored = slot.resume();
+      render();
+      if (!restored) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    }, true);
+    reset.addEventListener('click', (event) => {
+      event.stopPropagation();
+      restart();
+      render();
+      start.click();
+    });
+    new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    render();
+    return render;
+  }
+
+  function runHistoryStore() {
+    const limit = 5;
+    const pathname = location.pathname;
+    const directoryEntry = /\/(?:index\.html)?$/.test(pathname);
+    const page = directoryEntry ? pathname.replace(/\/(?:index\.html)?$/, '') : pathname;
+    const prefix = 'ga-history:' + encodeURIComponent(page) + ':';
+    const session = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+    let sequence = 0;
+    let unsaved = [];
+    const valid = (entry) => resultOutcomes.has(entry?.outcome) && Number.isFinite(entry.at) && Math.abs(entry.at) <= 8.64e15;
+    const rank = (entry) => Number.isSafeInteger(entry.rank) ? entry.rank : entry.at;
+    const newest = (a, b) => rank(b) - rank(a) || b.order - a.order || b.key.localeCompare(a.key);
+
+    function json(key) {
+      try {
+        return JSON.parse(localStorage.getItem(key) ?? 'null');
+      } catch {
+        return null;
+      }
+    }
+
+    function read() {
+      const saved = [];
+      try {
+        for (const key of Object.keys(localStorage)) {
+          if (!key.startsWith(prefix)) continue;
+          const entry = json(key);
+          if (valid(entry)) saved.push({ ...entry, key });
+        }
+        saved.sort(newest);
+        // A record is removable only when at least five newer saved records already exist.
+        // Two tabs can prune the same older record without dropping either tab's new entry.
+        for (const { key } of saved.splice(limit)) localStorage.removeItem(key);
+      } catch { /* Browser storage can be unavailable. */ }
+      return [...saved, ...unsaved].sort(newest).slice(0, limit);
+    }
+
+    return {
+      read,
+      matches: (key) => key === null || key.startsWith(prefix),
+      append(outcome, { good, target }) {
+        const key = prefix + session + '-' + String(++sequence).padStart(10, '0');
+        const at = Date.now();
+        const [latest] = read();
+        // Use the wall clock for display and advance from the last saved position for ordering.
+        const next = latest ? Math.max(at, Math.floor(rank(latest)) + 1) : at;
+        const entry = { outcome, good, target, at, rank: next, order: performance.timeOrigin + performance.now() };
+        // Each completion owns its key, so simultaneous tabs do not replace one another's results.
+        try { localStorage.setItem(key, JSON.stringify(entry)); }
+        catch { unsaved = [{ ...entry, key }, ...unsaved].slice(0, limit); }
+      },
+    };
+  }
+
+  function adoptStyle(css) {
+    // A constructed sheet still applies where a host's content policy refuses inline <style>, as GameHub's does.
+    const style = new CSSStyleSheet();
+    style.replaceSync(css);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, style];
+  }
+
+  function createRunHistory() {
+    const store = runHistoryStore();
+    let list = document.querySelector('[data-ga-history]');
+    let panel = list ? list.closest('[data-ga-history-container]') : document.querySelector('[data-ga-history-container]');
+    const end = panel ?? document.querySelector('#end');
+    if (!list) {
+      list = document.createElement('ol');
+      list.dataset.gaHistory = '';
+      if (end) {
+        const replay = end.querySelector('[data-ga-ui="restart"]');
+        end.insertBefore(list, replay?.parentElement === end ? replay : null);
+      } else {
+        panel = document.createElement('aside');
+        panel.dataset.gaRunHistory = '';
+        panel.append(list);
+        document.body.append(panel);
+      }
+    }
+    let label = list.parentElement.querySelector('[data-ga-history-label]');
+    if (!label) {
+      label = document.createElement('p');
+      label.dataset.gaHistoryLabel = '';
+      list.before(label);
+    }
+    adoptStyle(`
+      :is([data-ga-run-history], [data-ga-history-container]) {
+        width: min(16rem, calc(100vw - 1.5rem)); box-sizing: border-box; padding: .5rem .75rem;
+        max-height: 34dvh; overflow: auto; border: 1px solid; pointer-events: auto;
+        color: var(--ga-ink, CanvasText); background: var(--ga-surface, Canvas);
+      }
+      [data-ga-run-history] {
+        position: fixed; z-index: 2147483646; inset: 24dvh auto auto .75rem;
+      }
+      [data-ga-history-label] { margin: .25rem 0; font-weight: 600; }
+      [data-ga-history] { margin: 0 0 .5rem; padding: 0; list-style: none; }
+      [data-ga-history] li { display: flex; flex-wrap: wrap; gap: .25rem .5rem; align-items: baseline; }
+      [data-ga-history] time { margin-inline-start: auto; }
+      :is([data-ga-run-history], [data-ga-history-container], [data-ga-history-label], [data-ga-history])[hidden] { display: none !important; }
+    `);
+
+    let showing = false;
+    let renderedLanguage;
+    function visible(show) {
+      list.hidden = label.hidden = !show;
+      if (panel) panel.hidden = !show;
+    }
+    function render() {
+      const entries = store.read();
+      renderedLanguage = document.documentElement.lang;
+      const lang = /^zh/i.test(renderedLanguage) ? 'zh-CN' : /^tr/i.test(renderedLanguage) ? 'tr-TR' : 'en';
+      const [heading, won, lost, draw] = lang === 'zh-CN'
+        ? ['最近五局', '胜利', '失败', '平局']
+        : lang === 'tr-TR' ? ['Son beş oyun', 'Şampiyon', 'Bitti', 'Berabere']
+        : ['Last five games', 'Win', 'Loss', 'Draw'];
+      const outcomes = { won, lost, draw };
+      const date = new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' });
+      label.textContent = heading;
+      list.replaceChildren(...entries.map(({ outcome, good, target, at }) => {
+        const row = document.createElement('li');
+        row.dataset.outcome = outcome;
+        const result = document.createElement('span');
+        result.className = 'rh-outcome';
+        result.textContent = outcomes[outcome];
+        row.append(result);
+        if (Number.isFinite(good) && Number.isFinite(target)) {
+          const score = document.createElement('span');
+          score.className = 'rh-score';
+          score.textContent = `${good} / ${target}`;
+          row.append(score);
+        }
+        const time = document.createElement('time');
+        time.className = 'rh-age';
+        time.dateTime = new Date(at).toISOString();
+        time.textContent = date.format(at);
+        row.append(time);
+        return row;
+      }));
+      visible(entries.length > 0);
+    }
+    window.addEventListener('storage', (event) => {
+      if (showing && store.matches(event.key)) render();
+    });
+    new MutationObserver(() => {
+      if (showing && document.documentElement.lang !== renderedLanguage) render();
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    return {
+      record: store.append,
+      show() { showing = true; render(); },
+      hide() { showing = false; visible(false); },
+    };
+  }
+
+  window.GAKernel = makeKernel;
+  if (typeof document !== 'undefined' && document.documentElement) watchForGame();
+
+  function pauseFocus(menu, resume, fallback) {
+    let previous;
+    let open = false;
+    const usable = (el) => el?.getClientRects().length && !el.closest('[inert]') && !el.matches(':disabled');
+    const focus = (el) => el?.focus({ preventScroll: true });
+    window.addEventListener('focusin', (event) => {
+      if (open && !menu.contains(event.target)) focus(resume);
+    }, true);
+    window.addEventListener('keydown', (event) => {
+      if (!open || event.key !== 'Tab') return;
+      const items = [...menu.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')]
+        .filter((el) => el.tabIndex >= 0 && usable(el));
+      const current = items.indexOf(document.activeElement);
+      const next = current === -1 ? (event.shiftKey ? items.length - 1 : 0) :
+        (current + (event.shiftKey ? -1 : 1) + items.length) % items.length;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      focus(items[next] ?? resume);
+    }, true);
+    return {
+      remember() { previous = document.activeElement; },
+      show(next, restore) {
+        if (open === next) return;
+        open = next;
+        if (open) focus(resume);
+        else if (restore) focus(usable(previous) ? previous : fallback(previous));
+      },
+    };
+  }
+
+  function watchForGame() {
+    const root = document.documentElement;
+    const readyPanel = () => document.querySelector('[data-ga-run-ready]');
+    const ownsFlow = () => root.dataset.gaFlow === 'off' ||
+      [...document.querySelectorAll('[data-ga-ui="start"]')].some((start) => !readyPanel()?.contains(start));
+    let api, controls;
+    let state, history, slot, renderContinue;
+    let initialized, training;
+    let recorded = false;
+    let lastFrame, frameTime, frozenAt;
+    let frozenDuration = 0;
+    let inFrame = false;
+    // Convert input timestamps to the same time base as the wrapped animation frames.
+    const playTime = (now = performance.now()) => Math.max(0, (frozenAt ?? now) - frozenDuration);
+    const requestFrame = window.requestAnimationFrame;
+    // One native request per callback preserves cancellation and ordering. All callbacks
+    // in a frame see the same timestamp, even if one of them pauses or resumes the game.
+    const runFrame = (callback) => requestFrame.call(window, (now) => {
+      if (now !== lastFrame) {
+        frameTime = playTime(now);
+        lastFrame = now;
+      }
+      inFrame = true;
+      try { callback(frameTime); }
+      finally { inFrame = false; }
+      if (state === 'playing' && api) {
+        const outcome = api.status();
+        if (outcome !== 'playing') finish(outcome, true);
+      }
+    });
+    if (!ownsFlow()) {
+      window.GAPlayTime = playTime;
+      if (requestFrame) window.requestAnimationFrame = runFrame;
+    }
+
+    function setState(next) {
+      if (state === next) return;
+      const now = performance.now();
+      // Let result-screen animations finish. Count frozen time even if no animation frame ran.
+      if (next === 'ready' || next === 'paused') frozenAt ??= now;
+      else if (frozenAt !== undefined) {
+        frozenDuration += now - frozenAt;
+        frozenAt = undefined;
+      }
+      state = next;
+      root.dataset.gaState = next;
+      controls.show(next);
+      window.dispatchEvent(new Event('ga:run-state'));
+    }
+
+    const wrapped = new WeakSet();
+    let resetArgs;
+    let flowReset = false;
+    // The flow's own Reset returns to Ready. A reset from the game or an agent starts a fresh round
+    // in place, so a game's own Play or Retry control keeps working during and after a run.
+    function restart() {
+      flowReset = true;
+      try { api.reset(...(resetArgs ?? [api.state().seed])); }
+      finally { flowReset = false; }
+    }
+    function finish(outcome, complete) {
+      if (resultOutcomes.has(outcome)) {
+        history ??= createRunHistory();
+        if (complete && !recorded) {
+          if (!training && !slot?.saved) slot?.discard();
+          history.record(outcome, api.state());
+          recorded = true;
+        }
+        history.show();
+      }
+      if (controls) setState('ended');
+    }
+    function bind(game, managed) {
+      if (wrapped.has(game)) return;
+      wrapped.add(game);
+      const { step, reset, restore, withoutNotifications } = game;
+      let probing = false;
+      if (withoutNotifications) game.withoutNotifications = function (run) {
+        const previous = probing;
+        probing = true;
+        try { return withoutNotifications.call(this, run); }
+        finally { probing = previous; }
+      };
+      game.step = function (...args) {
+        if (game !== api || probing) return step.apply(this, args);
+        if (managed && (state === 'paused' || (state === 'ready' && inFrame))) return false;
+        const result = step.apply(this, args);
+        if (result) {
+          if (managed && state === 'ready') setState('playing');
+          const outcome = game.status();
+          if (outcome !== 'playing') finish(outcome, true);
+          else if (!training) slot?.write();
+        }
+        return result;
+      };
+      game.reset = function (...args) {
+        const result = reset.apply(this, args);
+        if (game === api && !probing) {
+          training = args[0] !== null && typeof args[0] === 'object';
+          if (initialized && !training) slot?.discard();
+          initialized = true;
+          resetArgs = args;
+          recorded = false;
+          history?.hide();
+          if (managed) setState(flowReset || state === 'ready' || state === 'paused' ? 'ready' : 'playing');
+          renderContinue?.();
+        }
+        return result;
+      };
+      if (restore) game.restore = function (...args) {
+        const result = restore.apply(this, args);
+        if (game === api && !probing) {
+          const outcome = game.status();
+          if (outcome !== 'playing') finish(outcome, false);
+          else {
+            history?.hide();
+            if (managed && state === 'ended') setState('playing');
+          }
+        }
+        return result;
+      };
+    }
+
+    Object.defineProperty(window, '__GA__', {
+      configurable: true, enumerable: true,
+      get: () => api,
+      set(game) {
+        if (api === game) return;
+        api = game;
+        if (!game || typeof game.step !== 'function' || typeof game.reset !== 'function') return;
+        slot = checkpointSlot(game);
+        initialized = slot && game.snapshot() !== null;
+        training = false;
+        if (!controls) {
+          // Markup may have been parsed after the kernel script, before publication.
+          if (ownsFlow()) {
+            if (window.requestAnimationFrame === runFrame) window.requestAnimationFrame = requestFrame;
+            if (window.GAPlayTime === playTime) delete window.GAPlayTime;
+            bind(game, false);
+            if (slot) renderContinue = continueControls(readyPanel(), () => slot, restart,
+              () => initialized, () => training);
+            Object.defineProperty(window, '__GA__', { value: game, writable: true, configurable: true, enumerable: true });
+            return;
+          }
+          controls = flowControls(setState, restart, readyPanel());
+          if (!document.querySelector('[data-ga-turn]')) root.dataset.gaTurn = 'turn';
+        }
+        resetArgs = undefined;
+        recorded = false;
+        history?.hide();
+        bind(game, true);
+        if (slot) renderContinue ??= continueControls(controls.ready, () => slot, restart,
+          () => initialized, () => training);
+        renderContinue?.();
+        setState('ready');
+      },
+    });
+  }
+
+  function flowControls(setState, restart, authoredReady) {
+    const root = document.documentElement;
+    const host = document.createElement('div');
+    host.dataset.gaFlowControls = '';
+    adoptStyle(`
+      [data-ga-flow-controls] { display: contents; }
+      /* An open run panel is modal: a near-clear backdrop marks the scene behind it as inert. In play the host has no box. */
+      [data-ga-flow-controls]:has(> .ga-panel:not([hidden])) { display: block; position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; background: rgba(0,0,0,0.01); }
+      [data-ga-flow-controls] > :is(.ga-panel, button) { z-index: 2147483647; }
+      [data-ga-flow-controls] [hidden] { display: none !important; }
+      [data-ga-flow-controls] .ga-panel {
+        position: fixed; inset: 50% auto auto 50%; transform: translate(-50%, -50%);
+        box-sizing: border-box; margin: 0; width: min(24rem, 92vw); max-height: 86dvh; overflow: auto;
+        padding: var(--ga-space-lg, 1rem); background: var(--ga-surface, revert); color: var(--ga-ink, revert);
+        pointer-events: auto; overflow-wrap: anywhere;
+      }
+      [data-ga-flow-controls] :is(h2, p) { margin: 0 0 var(--ga-space-md, .75rem); }
+      [data-ga-run-ready][hidden], #pause[hidden], #end-reset[hidden] { display: none !important; }
+      [data-ga-flow-controls] button { min-height: 44px; min-width: 44px; pointer-events: auto; }
+      [data-ga-flow-controls] button + button { margin-inline-start: var(--ga-space-sm, .5rem); }
+      [data-ga-flow-controls] > button { position: fixed; inset-inline-end: var(--ga-space-sm, .5rem); top: 25%; }
+    `);
+
+    function element(tag, parent) {
+      const el = document.createElement(tag);
+      parent.append(el);
+      return el;
+    }
+    function panel() {
+      const el = element('dialog', host);
+      el.className = 'ga-panel';
+      el.setAttribute('aria-modal', 'true');
+      el.open = true;
+      return el;
+    }
+    function button(parent, name, action, existing) {
+      const el = existing ?? element('button', parent);
+      el.type = 'button';
+      el.classList.add('ga-button');
+      el.dataset.gaUi = name;
+      el.addEventListener('click', (event) => {
+        if (name === 'pause' && existing) event.stopImmediatePropagation();
+        else event.stopPropagation();
+        action();
+      }, { capture: name === 'pause' && Boolean(existing) });
+      return el;
+    }
+    const play = () => setState('playing');
+    const pause = button(host, 'pause', () => setState('paused'), document.querySelector('button#pause'));
+    const ready = authoredReady ?? panel();
+    const title = ready.querySelector('h2') ?? element('h2', ready);
+    const goal = ready.querySelector('[data-ga-goal]') ?? element('p', ready);
+    const rules = ready.querySelector('#rules') ?? element('p', ready);
+    rules.dataset.gaStartInstruction = '';
+    const start = button(ready, 'start', play, ready.querySelector('[data-ga-ui="start"]'));
+    const menu = authoredReady ? document.querySelector('#menu') : panel();
+    const heading = menu.querySelector('h2') ?? element('h2', menu);
+    const resume = button(menu, 'resume', play, menu.querySelector('[data-ga-ui="resume"]'));
+    const reset = button(menu, 'reset', restart, menu.querySelector('[data-ga-ui="reset"]'));
+    const endReset = button(host, 'reset', restart, authoredReady && document.querySelector('#end-reset'));
+    const focus = pauseFocus(menu, resume, () => pause);
+    for (const dialog of [ready, menu]) {
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+    }
+    (document.body || root).append(host);
+
+    const strings = {
+      en: { title: 'Ready to play', goal: 'Follow the prompts in the game.',
+        first: 'Choose Start to begin.',
+        start: 'Start', pause: 'Pause', heading: 'Paused', resume: 'Resume', reset: 'Restart', endReset: 'Back to start' },
+      zh: { title: '准备开始', goal: '跟随游戏提示完成目标。',
+        first: '选择「开始」进入游戏。',
+        start: '开始', pause: '暂停', heading: '已暂停', resume: '继续', reset: '重来', endReset: '返回开始' },
+    };
+    const sourceTitle = [...document.querySelectorAll('[data-ga-copy="title"]')].find((el) => !ready.contains(el));
+    const sourceGoal = [...document.querySelectorAll('[data-ga-goal], #goal, #brief')].find((el) => !ready.contains(el));
+    function translate() {
+      const copy = /^zh/i.test(root.lang) ? strings.zh : strings.en;
+      title.textContent = sourceTitle?.textContent.trim() || document.title || copy.title;
+      goal.textContent = sourceGoal?.textContent.trim() || copy.goal;
+      rules.textContent = copy.first;
+      for (const [key, el] of Object.entries({ start, pause, heading, resume, reset })) {
+        if (!el.hasAttribute('data-ga-continue-start') && el.textContent !== copy[key]) el.textContent = copy[key];
+      }
+      endReset.textContent = copy.endReset;
+      ready.setAttribute('aria-label', title.textContent);
+      menu.setAttribute('aria-label', heading.textContent);
+    }
+    const observer = new MutationObserver(translate);
+    observer.observe(root, { attributes: true, attributeFilter: ['lang'] });
+    for (const source of [sourceTitle, sourceGoal, document.querySelector('title')]) {
+      if (source) observer.observe(source, { childList: true, subtree: true, characterData: true });
+    }
+    translate();
+
+    const allowed = '[data-ga-ui="start"], [data-ga-ui="pause"], [data-ga-ui="resume"], [data-ga-ui="reset"], [data-ga-locale-switch], #mute, #sound, .toggles';
+    function gate(event) {
+      const state = root.dataset.gaState;
+      const control = event.target.closest?.(allowed);
+      let action;
+      if (event.type === 'keydown' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        if (event.key === 'Escape' && state === 'playing') action = () => setState('paused');
+        if (event.key === 'Escape' && state === 'paused') action = play;
+        if (event.key.toLowerCase() === 'r' && state === 'paused') action = () => reset.click();
+        if (event.key.toLowerCase() === 'r' && state === 'ended') action = restart;
+        if ((event.key === 'Enter' || event.key === ' ') && state === 'ready' && (!control || control === start)) action = () => start.click();
+      }
+      if (action) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (!event.repeat) action();
+      } else if (state === 'ready' || state === 'paused') {
+        // Keep native menu navigation available while blocking gameplay listeners.
+        const menuField = state === 'paused' && event.target.closest?.('input, select, label') && menu.contains(event.target);
+        if (menuField) return;
+        if (event.type === 'keydown' || !control) {
+          if (!control && event.key !== 'Tab') event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      }
+    }
+    for (const type of ['keydown', 'pointerdown', 'click']) window.addEventListener(type, gate, true);
+
+    return {
+      ready,
+      show(state) {
+        if (state === 'paused') focus.remember();
+        if (state === 'playing' && (ready.contains(document.activeElement) || menu.contains(document.activeElement))) {
+          document.activeElement.blur();
+        }
+        ready.hidden = state !== 'ready';
+        menu.hidden = state !== 'paused';
+        pause.hidden = state !== 'playing';
+        endReset.hidden = state !== 'ended';
+        focus.show(state === 'paused', state === 'playing');
+        if (state === 'ready') start.focus({ preventScroll: true });
+      },
+    };
+  }
+})();
+
+</script>
+  <script>
+// Kurbağa Kiki — pure rules for rhythmic counting (ritmik sayma) within 0–100.
+// No DOM, clock or text here: the view reads state and the locale table.
+(function () {
+  const PADS = 5;              // numbers shown in one pattern
+  const MAX = 100;
+  const WIN_STARS = 12;        // first-try answers needed for the champion ending
+  const STEP_SET = [2, 3, 4, 5, 10];
+
+  // Five levels, four questions each, easy → hard.
+  // type: 'next' (missing number at the end), 'missing' (gap in the middle), 'rule' (what is the rule?)
+  // aligned: start on a multiple of the step (the easiest start for 2nd grade).
+  const LEVELS = [
+    { id: 'ikiser-onar', plan: [
+      { type: 'next', step: 2, dir: 1, aligned: true },
+      { type: 'next', step: 10, dir: 1, aligned: true },
+      { type: 'next', step: 2, dir: 1, aligned: true },
+      { type: 'next', step: 10, dir: 1, aligned: true },
+    ] },
+    { id: 'beser-onar', plan: [
+      { type: 'next', step: 5, dir: 1, aligned: true },
+      { type: 'missing', step: 5, dir: 1, aligned: true },
+      { type: 'next', step: 10, dir: 1, aligned: false },
+      { type: 'missing', step: 5, dir: 1, aligned: true },
+    ] },
+    { id: 'ucer-dorder', plan: [
+      { type: 'next', step: 3, dir: 1, aligned: true },
+      { type: 'next', step: 4, dir: 1, aligned: true },
+      { type: 'missing', step: 3, dir: 1, aligned: false },
+      { type: 'missing', step: 4, dir: 1, aligned: false },
+    ] },
+    { id: 'geri', plan: [
+      { type: 'next', step: 10, dir: -1, aligned: true },
+      { type: 'next', step: 2, dir: -1, aligned: true },
+      { type: 'missing', step: 5, dir: -1, aligned: false },
+      { type: 'missing', step: 4, dir: -1, aligned: false },
+    ] },
+    { id: 'kural', plan: [
+      { type: 'rule', step: 5, dir: 1, aligned: true },
+      { type: 'rule', step: 3, dir: -1, aligned: false },
+      { type: 'rule', step: 4, dir: 1, aligned: false },
+      { type: 'rule', step: 10, dir: -1, aligned: false },
+    ] },
+  ];
+  const TOTAL = LEVELS.reduce((n, l) => n + l.plan.length, 0);
+
+  function shuffle(arr, tools) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(tools.rand() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  // Choose a start so every number of the pattern stays inside 0..100.
+  function pickStart(step, dir, aligned, tools) {
+    const span = step * (PADS - 1);
+    const lo = dir > 0 ? 0 : span;
+    const hi = dir > 0 ? MAX - span : MAX;
+    if (aligned) {
+      const kLo = Math.ceil(lo / step), kHi = Math.floor(hi / step);
+      return step * tools.int(kLo, kHi);
+    }
+    // Prefer a start that is NOT a multiple of the step, so the pattern is less familiar.
+    for (let tries = 0; tries < 20; tries++) {
+      const s = tools.int(lo, hi);
+      if (s % step !== 0) return s;
+    }
+    return tools.int(lo, hi);
+  }
+
+  // Wrong answers that act out the usual mistakes:
+  // counting on by ones, going the wrong way, jumping one step too far.
+  function numberDistractors(seq, gap, step, dir, tools) {
+    const answer = seq[gap];
+    const prev = gap > 0 ? seq[gap - 1] : seq[gap + 1] - dir * step;
+    const pool = [
+      prev + dir,            // counted by ones
+      prev - dir * step,     // went the wrong way
+      answer + dir * step,   // jumped one step too far
+      answer + 1, answer - 1,
+      answer + 10, answer - 10,
+      answer + 2, answer - 2,
+    ];
+    const seen = new Set([answer]);
+    const out = [];
+    const firstThree = shuffle(pool.slice(0, 3), tools);
+    for (const v of firstThree.concat(pool.slice(3))) {
+      if (out.length === 2) break;
+      if (Number.isInteger(v) && v >= 0 && v <= MAX && !seen.has(v)) { seen.add(v); out.push(v); }
+    }
+    return out;
+  }
+
+  function ruleDistractors(step, dir, tools) {
+    const others = STEP_SET.filter((k) => k !== step);
+    const near = others.sort((a, b) => Math.abs(a - step) - Math.abs(b - step) || a - b).slice(0, 2);
+    return [
+      { step, dir: -dir },                      // right size, wrong way
+      { step: tools.pick(near), dir },          // right way, wrong size
+    ];
+  }
+
+  function makeQuestion(spec, levelIndex, tools) {
+    const { type, step, dir, aligned } = spec;
+    const start = pickStart(step, dir, aligned, tools);
+    const seq = [];
+    for (let i = 0; i < PADS; i++) seq.push(start + dir * step * i);
+    let gap = null, choices, answer;
+    if (type === 'rule') {
+      const right = { step, dir };
+      const all = shuffle([right, ...ruleDistractors(step, dir, tools)], tools);
+      choices = all.map((c) => ({ step: c.step, dir: c.dir }));
+      answer = choices.findIndex((c) => c.step === step && c.dir === dir);
+    } else {
+      gap = type === 'next' ? PADS - 1 : tools.int(1, PADS - 2);
+      const values = shuffle([seq[gap], ...numberDistractors(seq, gap, step, dir, tools)], tools);
+      choices = values.map((v) => ({ value: v }));
+      answer = values.indexOf(seq[gap]);
+    }
+    return { type, step, dir, level: levelIndex, seq, gap, choices, answer };
+  }
+
+  function current(S) { return S.questions[S.qi] || null; }
+
+  function ruleOf(q) {
+    if (q.type === 'rule') return 'K3';
+    return q.dir > 0 ? 'K1' : 'K2';
+  }
+
+  const rules = {
+    PADS, MAX, WIN_STARS, TOTAL, LEVELS, STEP_SET,
+
+    init(seed, tools) {
+      const questions = [];
+      LEVELS.forEach((level, li) => {
+        const plan = level.plan.slice();
+        // Keep the easy opener first, shuffle the rest of the level a little.
+        const rest = shuffle(plan.slice(1), tools);
+        [plan[0], ...rest].forEach((spec) => questions.push(makeQuestion(spec, li, tools)));
+      });
+      return {
+        questions,
+        qi: 0,
+        stars: 0,
+        tries: 0,          // wrong tries on the current question
+        wrong: [],         // choice indexes already tried and wrong
+        hint: false,       // shown after a wrong try
+        croaks: 0,         // taps on Kiki (idle action)
+        history: [],       // per question: tries before the right answer
+        last: null,        // last event for the view
+        done: false,
+      };
+    },
+
+    status(S) {
+      if (!S.done) return 'playing';
+      return S.stars >= WIN_STARS ? 'won' : 'lost';
+    },
+
+    actions(S) {
+      const q = current(S);
+      const acts = [];
+      if (q) {
+        q.choices.forEach((c, i) => {
+          if (S.wrong.includes(i)) return;
+          const label = q.type === 'rule' ? (c.dir > 0 ? '+' : '-') + c.step : String(c.value);
+          acts.push({ id: 'sec-' + i, type: 'sec', label });
+        });
+      }
+      acts.push({ id: 'vrak', type: 'vrak', label: 'Kiki', idle: true });
+      return acts;
+    },
+
+    apply(S, act) {
+      if (act.id === 'vrak') {
+        S.croaks += 1;
+        S.last = { type: 'vrak', qi: S.qi, n: S.croaks };
+        return;
+      }
+      const q = current(S);
+      const pick = Number(act.id.slice(4));
+      if (pick === q.answer) {
+        const firstTry = S.tries === 0;
+        if (firstTry) S.stars += 1;
+        S.history.push(S.tries);
+        S.last = { type: 'correct', qi: S.qi, choice: pick, star: firstTry };
+        S.qi += 1;
+        S.tries = 0;
+        S.wrong = [];
+        S.hint = false;
+        if (S.qi >= S.questions.length) S.done = true;
+      } else {
+        S.tries += 1;
+        S.wrong.push(pick);
+        S.hint = true;
+        S.last = { type: 'wrong', qi: S.qi, choice: pick, tries: S.tries };
+      }
+    },
+
+    progress(S) { return S.qi / S.questions.length; },
+
+    tags(S, act) {
+      if (act.id === 'vrak') return [];
+      const q = current(S);
+      if (!q) return [];
+      const pick = Number(act.id.slice(4));
+      return [ruleOf(q) + (pick === q.answer ? ':follow' : ':violate')];
+    },
+
+    phase(S) {
+      const q = current(S) || S.questions[S.questions.length - 1];
+      return LEVELS[q.level].id;
+    },
+  };
+
+  window.GAME_RULES = rules;
+})();
+
+</script>
+  <script>
+// Generated by build.mjs from game/i18n/tr.json. Do not edit by hand.
+window.GAME_STRINGS = { tr: {"title":"Kiki Zıplıyor","goal":"Sayıların kuralını bul, Kiki'yi doğru nilüfere zıplat!","start":"Başla","sound":"Ses","soundOn":"Ses açık","soundOff":"Ses kapalı","frog":"Kurbağa Kiki","question":"Soru","stars":"Yıldız","level":"Bölüm","levels":["İkişer ve onar ileri","Beşer ve onar ileri","Üçer ve dörder ileri","Geri sayalım","Kural ne?"],"prompt":{"next":"Sıradaki sayı hangisi?","missing":"Eksik sayı hangisi?","rule":"Kural ne?"},"steps":{"2":"İkişer","3":"Üçer","4":"Dörder","5":"Beşer","10":"Onar"},"dir":{"up":"ileri","down":"geri"},"praise":["Aferin!","Süper!","Harika!","Doğru!","Çok güzel!"],"retry":"Tekrar dene!","hintUp":"Her adımda {n} artıyor.","hintDown":"Her adımda {n} azalıyor.","croak":"Vırak!","won":{"title":"Harika! Göl şampiyonusun!","line":"{stars} yıldız topladın!"},"lost":{"title":"Bitti! Güzel çalıştın.","line":"{stars} yıldız topladın. Şampiyonluk için {need} yıldız lazım."},"again":"Tekrar oyna","pause":"Mola","pausedTitle":"Mola","pausedLine":"Kiki seni bekliyor.","resume":"Devam et"} };
+
+</script>
+  <script>
+// Kiki Zıplıyor — view, input and sound. Rules live in rules.js; text in i18n/tr.json (strings.js).
+(function () {
+  'use strict';
+  const T = window.GAME_STRINGS.tr;
+  const R = window.GAME_RULES;
+  const kernel = window.GAKernel(R);
+  const G = kernel.api;
+  window.__GA_READY__ = false;
+  window.__GA__ = G;
+
+  const params = new URLSearchParams(location.search);
+  const FAST = params.has('fast') && params.get('fast') !== '0';
+  let seed = params.has('seed')
+    ? (Number(params.get('seed')) >>> 0) || 1
+    : 1 + Math.floor(Math.random() * 999999);
+
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const el = {
+    stage: $('stage'), prompt: $('prompt'), pads: $('pads'), board: $('board'), frog: $('frog'), bubble: $('bubble'),
+    choices: $('choices'), level: $('level-pill'), dots: $('dots'), stars: $('star-count'), starPill: $('star-pill'),
+    sound: $('sound'), banner: $('banner'), bannerNum: $('banner-num'), bannerName: $('banner-name'), confetti: $('confetti'),
+    startScreen: $('start-screen'), start: $('start'), end: $('end'), endTitle: $('end-title'), endStars: $('end-stars'),
+    endLine: $('end-line'), restart: $('restart'), goal: $('goal'),
+    pause: $('pause'), pausedScreen: $('paused-screen'), pausedTitle: $('paused-title'), pausedLine: $('paused-line'), resume: $('resume'),
+  };
+  const fill = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => String(vars[k]));
+
+  // ---------------------------------------------------------------- sound (WebAudio, generated, no files)
+  let actx = null;
+  let soundOn = true;
+  function audio() {
+    if (!actx) {
+      try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch { actx = null; }
+    }
+    if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+    return actx;
+  }
+  function tone(c, at, freq, dur, type, vol, glide) {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, at);
+    if (glide) o.frequency.exponentialRampToValueAtTime(glide, at + dur);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(vol || 0.18, at + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g).connect(c.destination);
+    o.start(at);
+    o.stop(at + dur + 0.03);
+  }
+  const SFX = {
+    correct(c, t) { [523, 659, 784, 1047].forEach((f, i) => tone(c, t + i * 0.08, f, 0.22, 'triangle', 0.2)); },
+    star(c, t) { tone(c, t + 0.3, 1568, 0.25, 'sine', 0.08); tone(c, t + 0.36, 2093, 0.3, 'sine', 0.06); },
+    wrong(c, t) { tone(c, t, 392, 0.22, 'sine', 0.16); tone(c, t + 0.2, 330, 0.32, 'sine', 0.14); },
+    hop(c, t) { tone(c, t, 320, 0.16, 'square', 0.05, 760); },
+    croak(c, t) { tone(c, t, 150, 0.12, 'sawtooth', 0.08, 110); tone(c, t + 0.15, 170, 0.14, 'sawtooth', 0.08, 120); },
+    level(c, t) { [392, 523, 659].forEach((f, i) => tone(c, t + i * 0.1, f, 0.2, 'triangle', 0.12)); },
+    won(c, t) { [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(c, t + i * 0.13, f, 0.3, 'triangle', 0.2)); },
+    lost(c, t) { [523, 494, 523, 659].forEach((f, i) => tone(c, t + i * 0.16, f, 0.32, 'sine', 0.14)); },
+  };
+  const heard = [];
+  function play(name) {
+    heard.push(name);
+    if (heard.length > 50) heard.shift();
+    if (!soundOn) return;
+    const c = audio();
+    if (!c) return;
+    try { SFX[name](c, c.currentTime + 0.01); } catch { /* audio is optional */ }
+  }
+  window.__GA_SOUND__ = () => ({ on: soundOn, heard: heard.slice() });
+  function paintSound() {
+    el.sound.textContent = soundOn ? '🔊' : '🔈';
+    el.sound.setAttribute('aria-pressed', String(soundOn));
+    el.sound.setAttribute('aria-label', soundOn ? T.soundOn : T.soundOff);
+    el.sound.title = soundOn ? T.soundOn : T.soundOff;
+  }
+
+  // ---------------------------------------------------------------- drawings (procedural SVG)
+  const FROG = `<svg viewBox="0 0 120 100" aria-hidden="true">
+    <ellipse cx="60" cy="94" rx="40" ry="6" fill="rgba(0,40,60,.25)"/>
+    <ellipse cx="28" cy="84" rx="18" ry="9" fill="#3f9e2c"/>
+    <ellipse cx="92" cy="84" rx="18" ry="9" fill="#3f9e2c"/>
+    <ellipse cx="60" cy="66" rx="42" ry="28" fill="#5cc93f"/>
+    <ellipse cx="60" cy="74" rx="28" ry="15" fill="#c9f2a0"/>
+    <circle cx="36" cy="36" r="17" fill="#5cc93f"/>
+    <circle cx="84" cy="36" r="17" fill="#5cc93f"/>
+    <circle cx="36" cy="35" r="11" fill="#fff"/>
+    <circle cx="84" cy="35" r="11" fill="#fff"/>
+    <circle class="eye" cx="38" cy="36" r="6" fill="#12304a"/>
+    <circle class="eye" cx="86" cy="36" r="6" fill="#12304a"/>
+    <circle cx="40" cy="33" r="2" fill="#fff"/>
+    <circle cx="88" cy="33" r="2" fill="#fff"/>
+    <path d="M40 58 Q60 74 80 58" stroke="#1f5e17" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="30" cy="58" r="5" fill="#ff9fb8" opacity=".8"/>
+    <circle cx="90" cy="58" r="5" fill="#ff9fb8" opacity=".8"/>
+    <ellipse cx="40" cy="90" rx="9" ry="5" fill="#4caf35"/>
+    <ellipse cx="80" cy="90" rx="9" ry="5" fill="#4caf35"/>
+  </svg>`;
+  const PAD = `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <path class="leaf" d="M50 50 L58 3 A47 47 0 1 1 42 3 Z" fill="#4cae4f" stroke="#2f7d32" stroke-width="2.5"/>
+    <path d="M50 50 L20 20 M50 50 L12 58 M50 50 L32 90 M50 50 L72 90 M50 50 L88 58 M50 50 L80 20" stroke="rgba(255,255,255,.28)" stroke-width="2" fill="none"/>
+  </svg>`;
+  el.frog.innerHTML = FROG;
+  document.querySelectorAll('.hero-frog').forEach((n) => { n.innerHTML = FROG; });
+
+  // ---------------------------------------------------------------- static copy
+  document.title = T.title;
+  document.querySelectorAll('[data-ga-copy="title"]').forEach((n) => { n.textContent = T.title; });
+  el.goal.textContent = T.goal;
+  el.start.textContent = T.start;
+  el.restart.textContent = T.again;
+  el.pause.textContent = '⏸';
+  el.pause.setAttribute('aria-label', T.pause);
+  el.pause.title = T.pause;
+  el.pausedTitle.textContent = T.pausedTitle;
+  el.pausedLine.textContent = T.pausedLine;
+  el.resume.textContent = T.resume;
+  el.frog.setAttribute('aria-label', T.frog);
+  paintSound();
+
+  // ---------------------------------------------------------------- flow
+  function setFlow(state) { root.dataset.gaState = state; }
+  function flow() { return root.dataset.gaState; }
+  function beginPlay() {
+    el.startScreen.hidden = true;
+    setFlow('playing');
+    audio();
+    showBanner(kernel.S.questions[kernel.S.qi]?.level ?? 0, true);
+  }
+
+  // ---------------------------------------------------------------- board
+  let shown = -1;          // question index on screen
+  let bannerLevel = -1;
+  let timers = [];
+  const later = (fn, ms) => { const id = setTimeout(fn, FAST ? 0 : ms); timers.push(id); return id; };
+  function clearTimers() { timers.forEach(clearTimeout); timers = []; }
+
+  function stepLabel(step, dir) { return (dir > 0 ? '+' : '−') + step; }
+  function ruleWords(step, dir) { return T.steps[String(step)] + ' ' + (dir > 0 ? T.dir.up : T.dir.down); }
+
+  function padEls() { return [...el.pads.children]; }
+  function boardPoint(pad) {
+    const b = el.board.getBoundingClientRect();
+    const r = pad.getBoundingClientRect();
+    return { x: r.left - b.left + r.width / 2, y: r.top - b.top, w: r.width, h: r.height };
+  }
+  let frogAt = 0;
+  function frogXY(i) {
+    const pad = padEls()[i];
+    if (!pad) return { x: 0, y: 0 };
+    const p = boardPoint(pad);
+    const fw = el.frog.offsetWidth, fh = el.frog.offsetHeight;
+    return { x: p.x - fw / 2, y: p.y + p.h * 0.3 - fh };
+  }
+  function placeFrog(i) {
+    frogAt = i;
+    const { x, y } = frogXY(i);
+    el.frog.getAnimations().forEach((a) => a.cancel());
+    el.frog.style.transform = `translate(${x}px, ${y}px)`;
+  }
+  function hopFrog(to, dur) {
+    const from = frogXY(frogAt), dest = frogXY(to);
+    frogAt = to;
+    el.frog.style.transform = `translate(${dest.x}px, ${dest.y}px)`;
+    if (FAST || !el.frog.animate) return;
+    const lift = Math.max(40, Math.abs(dest.x - from.x) * 0.45);
+    el.frog.animate([
+      { transform: `translate(${from.x}px, ${from.y}px) scale(1, .9)` },
+      { transform: `translate(${(from.x + dest.x) / 2}px, ${Math.min(from.y, dest.y) - lift}px) scale(.95, 1.08)`, offset: 0.5 },
+      { transform: `translate(${dest.x}px, ${dest.y}px) scale(1.08, .92)`, offset: 0.9 },
+      { transform: `translate(${dest.x}px, ${dest.y}px) scale(1, 1)` },
+    ], { duration: dur || 420, easing: 'ease-in-out' });
+    play('hop');
+  }
+
+  function drawArrows(q) {
+    el.board.querySelectorAll('.arrow').forEach((n) => n.remove());
+    const pads = padEls();
+    for (let i = 1; i < pads.length; i++) {
+      const a = boardPoint(pads[i - 1]), b = boardPoint(pads[i]);
+      const tag = document.createElement('div');
+      tag.className = 'arrow' + (q.dir < 0 ? ' down' : '');
+      tag.setAttribute('aria-hidden', 'true');
+      tag.textContent = stepLabel(q.step, q.dir);
+      tag.style.left = (a.x + b.x) / 2 + 'px';
+      tag.style.top = (a.y + a.h * 0.92) + 'px';
+      tag.style.animationDelay = FAST ? '0s' : (i - 1) * 0.12 + 's';
+      el.board.appendChild(tag);
+    }
+  }
+
+  function say(html, kind) {
+    el.bubble.className = 'show ' + (kind || '');
+    el.bubble.innerHTML = html;
+  }
+  function quiet() { el.bubble.className = ''; el.bubble.textContent = ''; }
+
+  function hintText(q) {
+    return fill(q.dir > 0 ? T.hintUp : T.hintDown, { n: q.step });
+  }
+
+  function paintHud() {
+    const S = kernel.S;
+    const q = S.questions[Math.min(S.qi, S.questions.length - 1)];
+    el.level.textContent = (q.level + 1) + '. ' + T.level + ' · ' + T.levels[q.level];
+    el.stars.textContent = S.stars;
+    el.starPill.setAttribute('aria-label', T.stars + ': ' + S.stars);
+    if (el.dots.children.length !== S.questions.length) {
+      el.dots.innerHTML = '';
+      S.questions.forEach((qq, i) => {
+        const d = document.createElement('span');
+        d.className = 'dot' + (i > 0 && qq.level !== S.questions[i - 1].level ? ' gap' : '');
+        el.dots.appendChild(d);
+      });
+    }
+    [...el.dots.children].forEach((d, i) => {
+      d.classList.toggle('done', i < S.qi);
+      d.classList.toggle('star', i < S.qi && S.history[i] === 0);
+      d.classList.toggle('now', i === S.qi && !S.done);
+    });
+    el.dots.setAttribute('aria-label', T.question + ' ' + Math.min(S.qi + 1, S.questions.length) + ' / ' + S.questions.length);
+  }
+
+  function buildQuestion(index) {
+    const S = kernel.S;
+    const q = S.questions[index];
+    if (!q) return;
+    shown = index;
+    const live = index === S.qi && !S.done;
+    el.board.querySelectorAll('.arrow').forEach((n) => n.remove());
+    el.prompt.textContent = T.prompt[q.type];
+    el.prompt.dataset.gaPrompt = q.type;
+    el.pads.innerHTML = '';
+    q.seq.forEach((v, i) => {
+      const pad = document.createElement('div');
+      pad.className = 'pad' + (i === q.gap ? ' gap' : '');
+      pad.innerHTML = PAD + `<span class="num">${i === q.gap ? '?' : v}</span>`;
+      el.pads.appendChild(pad);
+    });
+    el.choices.innerHTML = '';
+    q.choices.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'choice' + (q.type === 'rule' ? ' rule' : '');
+      if (q.type === 'rule') {
+        b.innerHTML = `<span>${stepLabel(c.step, c.dir)}</span><span class="sub">${ruleWords(c.step, c.dir)}</span>`;
+        b.setAttribute('aria-label', ruleWords(c.step, c.dir));
+      } else {
+        b.textContent = String(c.value);
+        b.setAttribute('aria-label', String(c.value));
+      }
+      b.dataset.index = String(i);
+      b.setAttribute('data-ga-world-object', '');
+      const tried = live && S.wrong.includes(i);
+      if (live && !tried) b.dataset.gaAction = 'sec-' + i;
+      else { b.disabled = true; if (tried) b.classList.add('no'); }
+      el.choices.appendChild(b);
+    });
+    paintHud();
+    placeFrog(q.gap === null ? 0 : q.gap - 1);
+    if (live && S.hint) { drawArrows(q); say(`${T.retry}<span class="hint">${hintText(q)}</span>`, 'try'); }
+    else quiet();
+    if (live && q.level !== bannerLevel && flow() === 'playing') showBanner(q.level);
+  }
+
+  function showBanner(level, force) {
+    if (level === bannerLevel && !force) return;
+    bannerLevel = level;
+    if (FAST) return;
+    el.bannerNum.textContent = (level + 1) + '. ' + T.level;
+    el.bannerName.textContent = T.levels[level];
+    el.banner.classList.remove('show');
+    void el.banner.offsetWidth;
+    el.banner.classList.add('show');
+    play('level');
+  }
+
+  function confetti(x, y, n) {
+    if (FAST) return;
+    const colors = ['#ffcc33', '#ff8fb4', '#7fe07a', '#ffffff', '#6cc8ff'];
+    const s = el.stage.getBoundingClientRect();
+    for (let i = 0; i < n; i++) {
+      const bit = document.createElement('span');
+      bit.className = 'bit';
+      bit.style.left = (x - s.left) + 'px';
+      bit.style.top = (y - s.top) + 'px';
+      bit.style.background = colors[i % colors.length];
+      const ang = (i / n) * Math.PI * 2;
+      const dist = 60 + (i % 4) * 30;
+      bit.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      bit.style.setProperty('--dy', Math.sin(ang) * dist - 30 + 'px');
+      el.confetti.appendChild(bit);
+      setTimeout(() => bit.remove(), 1000);
+    }
+  }
+
+  function retrigger(node, cls) {
+    node.classList.remove(cls);
+    void node.offsetWidth;
+    node.classList.add(cls);
+  }
+
+  // ---------------------------------------------------------------- reactions to rule steps
+  function onCorrect(last) {
+    const S = kernel.S;
+    clearTimers();
+    if (shown !== last.qi) buildQuestion(last.qi);
+    const q = S.questions[last.qi];
+    const buttons = [...el.choices.children];
+    buttons.forEach((b, i) => {
+      b.removeAttribute('data-ga-action');
+      b.disabled = true;
+      if (i === last.choice) b.classList.add('yes');
+      else if (!b.classList.contains('no')) b.classList.add('rest');
+    });
+    const pads = padEls();
+    let target;
+    if (q.type === 'rule') {
+      target = pads.length - 1;
+      drawArrows(q);
+      pads.forEach((p) => p.classList.add('glow'));
+      for (let i = 1; i < pads.length; i++) later(() => hopFrog(i, 300), (i - 1) * 320);
+    } else {
+      target = q.gap;
+      const pad = pads[q.gap];
+      pad.classList.remove('gap');
+      pad.classList.add('filled', 'glow');
+      pad.querySelector('.num').textContent = String(q.seq[q.gap]);
+      hopFrog(q.gap, 420);
+    }
+    const praise = T.praise[last.qi % T.praise.length];
+    say(praise, 'good');
+    retrigger(el.frog, 'happy');
+    play('correct');
+    if (last.star) { play('star'); retrigger(el.starPill, 'pop'); }
+    paintHud();
+    const r = pads[target].getBoundingClientRect();
+    later(() => confetti(r.left + r.width / 2, r.top + r.height / 3, last.star ? 18 : 10), q.type === 'rule' ? 1200 : 300);
+    const wait = q.type === 'rule' ? 1900 : 1300;
+    later(() => {
+      if (G.status() !== 'playing') showEnd();
+      else buildQuestion(kernel.S.qi);
+    }, wait);
+  }
+
+  function onWrong(last) {
+    const S = kernel.S;
+    if (shown !== last.qi) { clearTimers(); buildQuestion(last.qi); return; }
+    const q = S.questions[last.qi];
+    const b = el.choices.children[last.choice];
+    if (b) {
+      b.removeAttribute('data-ga-action');
+      b.disabled = true;
+      b.classList.add('no');
+      retrigger(b, 'wobble');
+    }
+    const gapPad = q.gap === null ? null : padEls()[q.gap];
+    if (gapPad) retrigger(gapPad, 'wrong-shake');
+    retrigger(el.frog, 'sad');
+    drawArrows(q);
+    say(`${T.retry}<span class="hint">${hintText(q)}</span>`, 'try');
+    play('wrong');
+  }
+
+  function onCroak() {
+    retrigger(el.frog, 'croak');
+    play('croak');
+    const S = kernel.S;
+    if (!S.hint) {
+      say(T.croak, 'good');
+      later(() => { if (!kernel.S.hint && el.bubble.textContent === T.croak) quiet(); }, 900);
+    }
+  }
+
+  // ---------------------------------------------------------------- end screen
+  function showEnd() {
+    const S = kernel.S;
+    const st = G.status();
+    if (st === 'playing') return;
+    clearTimers();
+    paintHud();
+    const won = st === 'won';
+    el.end.classList.toggle('won', won);
+    el.end.dataset.result = st;
+    el.endTitle.textContent = won ? T.won.title : T.lost.title;
+    el.endStars.innerHTML = `<span class="big">★</span> ${S.stars} / ${S.questions.length}`;
+    el.endLine.textContent = fill(won ? T.won.line : T.lost.line, { stars: S.stars, need: R.WIN_STARS });
+    el.end.hidden = false;
+    setFlow('ended');
+    play(won ? 'won' : 'lost');
+    if (won) {
+      const r = el.stage.getBoundingClientRect();
+      confetti(r.width / 2, r.height / 3, 30);
+    }
+    el.restart.focus({ preventScroll: true });
+  }
+  function hideEnd() { el.end.hidden = true; }
+
+  // ---------------------------------------------------------------- kernel events
+  kernel.on((ev) => {
+    if (ev === 'reset' || ev === 'restore') {
+      clearTimers();
+      hideEnd();
+      el.pausedScreen.hidden = true;
+      bannerLevel = -1;
+      const S = kernel.S;
+      buildQuestion(Math.min(S.qi, S.questions.length - 1));
+      if (G.status() !== 'playing') { if (flow() !== 'ready') showEnd(); }
+      else if (flow() === 'ended') setFlow('playing');
+      return;
+    }
+    if (ev !== 'step') return;
+    if (flow() === 'ready') beginPlay();
+    const last = kernel.S.last;
+    if (!last) return;
+    if (last.type === 'correct') onCorrect(last);
+    else if (last.type === 'wrong') onWrong(last);
+    else if (last.type === 'vrak') onCroak();
+  });
+
+  // ---------------------------------------------------------------- input (mouse, touch, keyboard)
+  el.choices.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.choice');
+    if (b && !b.disabled) b.classList.add('pressed');
+  });
+  window.addEventListener('pointerup', () => el.choices.querySelectorAll('.pressed').forEach((b) => b.classList.remove('pressed')));
+  el.choices.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ga-action]');
+    if (!b || flow() !== 'playing') return;
+    audio();
+    G.step(b.dataset.gaAction);
+  });
+  el.frog.addEventListener('click', () => {
+    if (flow() !== 'playing') return;
+    audio();
+    G.step('vrak');
+  });
+  el.start.addEventListener('click', () => { beginPlay(); });
+  function pauseGame() {
+    if (flow() !== 'playing') return;
+    setFlow('paused');
+    el.pausedScreen.hidden = false;
+    el.resume.focus();
+  }
+  function resumeGame() {
+    if (flow() !== 'paused') return;
+    el.pausedScreen.hidden = true;
+    setFlow('playing');
+  }
+  el.pause.addEventListener('click', pauseGame);
+  el.resume.addEventListener('click', resumeGame);
+  el.restart.addEventListener('click', () => {
+    seed = (seed % 999999) + 1;
+    audio();
+    G.reset(seed);
+    setFlow('playing');
+    showBanner(0, true);
+  });
+  el.sound.addEventListener('click', () => {
+    soundOn = !soundOn;
+    if (soundOn) { audio(); play('correct'); }
+    paintSound();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const f = flow();
+    if (f === 'ready' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); beginPlay(); return; }
+    if (f === 'playing' && (e.key === 'Escape' || e.key.toLowerCase() === 'p')) { e.preventDefault(); pauseGame(); return; }
+    if (f === 'paused' && (e.key === 'Escape' || e.key.toLowerCase() === 'p' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); resumeGame(); return; }
+    if (f === 'ended' && (e.key === 'Enter' || e.key === ' ' || e.key.toLowerCase() === 'r') && document.activeElement !== el.restart) {
+      e.preventDefault(); el.restart.click(); return;
+    }
+    if (f === 'playing' && /^[1-3]$/.test(e.key)) {
+      const b = el.choices.children[Number(e.key) - 1];
+      if (b && b.dataset.gaAction) { audio(); G.step(b.dataset.gaAction); }
+    }
+  });
+  window.addEventListener('resize', () => {
+    const S = kernel.S;
+    if (!S) return;
+    const q = S.questions[shown];
+    if (!q) return;
+    placeFrog(frogAt);
+    if (el.board.querySelector('.arrow')) drawArrows(q);
+  });
+
+  // ---------------------------------------------------------------- go
+  G.reset(seed);
+  setFlow('ready');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    placeFrog(frogAt);
+    window.__GA_READY__ = true;
+  }));
+})();
+
+</script>
+</body>
+</html>
