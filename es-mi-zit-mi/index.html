@@ -434,20 +434,40 @@ document.querySelectorAll('[data-gorsel]').forEach((e)=>{e.src=G[e.dataset.gorse
   let bekleyen = null, sayac = 0;
 
   // ---------- ses ----------
-  let ses = null, sesAcik = true;
-  function nota(frekans, bas, sure, tip, guc) {
-    if (!sesAcik || !ses) return;
-    const o = ses.createOscillator(), k = ses.createGain(), t = ses.currentTime + bas;
-    o.type = tip || 'sine'; o.frequency.value = frekans;
-    k.gain.setValueAtTime(0, t); k.gain.linearRampToValueAtTime(guc || 0.16, t + 0.02); k.gain.exponentialRampToValueAtTime(0.001, t + sure);
-    o.connect(k).connect(ses.destination); o.start(t); o.stop(t + sure + 0.05);
-  }
-  const calDogru = () => [523, 659, 784].forEach((f, i) => nota(f, i * 0.09, 0.28, 'triangle'));
-  const calYanlis = () => { nota(294, 0, 0.18, 'sine', 0.12); nota(247, 0.14, 0.26, 'sine', 0.12); };
-  const calBitis = () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => nota(f, i * 0.13, 0.36, 'triangle'));
+  // Dosya yok, sesler burada üretilir. Sınıfta duyulsun diye hepsi ortak bir sıkıştırıcıdan geçip yükseltilir.
+  let ses = null, cikis = null, sesAcik = true;
   function sesiHazirla() {
-    try { ses = ses || new (window.AudioContext || window.webkitAudioContext)(); ses.resume(); } catch (e) { ses = null; }
+    try {
+      if (!ses) {
+        ses = new (window.AudioContext || window.webkitAudioContext)();
+        const sik = ses.createDynamicsCompressor();
+        sik.threshold.value = -14; sik.ratio.value = 6; sik.attack.value = 0.002; sik.release.value = 0.12;
+        cikis = ses.createGain(); cikis.gain.value = 1.5;
+        cikis.connect(sik); sik.connect(ses.destination);
+      }
+      if (ses.state !== 'running') ses.resume();
+    } catch (e) { ses = null; }
   }
+  function nota(frekans, bas, sure, tip, guc, son) {
+    if (!sesAcik || !ses) return;
+    const o = ses.createOscillator(), k = ses.createGain(), t = ses.currentTime + 0.02 + bas;
+    o.type = tip || 'triangle'; o.frequency.setValueAtTime(frekans, t);
+    if (son) o.frequency.exponentialRampToValueAtTime(son, t + sure);
+    k.gain.setValueAtTime(0.0001, t); k.gain.exponentialRampToValueAtTime(guc || 0.5, t + 0.015);
+    k.gain.exponentialRampToValueAtTime(0.0001, t + sure);
+    o.connect(k); k.connect(cikis); o.start(t); o.stop(t + sure + 0.05);
+  }
+  const cal = (is) => { if (sesAcik) { sesiHazirla(); is(); } };
+  const calBasla = () => cal(() => [523, 659, 784, 1047].forEach((f, i) => nota(f, i * 0.12, 0.32)));
+  const calDogru = () => cal(() => { [659, 784, 1047].forEach((f, i) => nota(f, i * 0.1, 0.36)); nota(1568, 0.3, 0.45, 'sine', 0.3); });
+  const calYanlis = () => cal(() => { nota(494, 0, 0.22, 'triangle', 0.45); nota(392, 0.2, 0.36, 'triangle', 0.45); });
+  const calBitis = () => cal(() => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => nota(f, i * 0.15, 0.42)); [523, 784].forEach((f) => nota(f, 1.05, 0.9, 'triangle', 0.3)); });
+  // Papağan iki kez öter, yarasa ince ince cikler; soru gelince hangisinin sırası olduğu duyulur.
+  const papaganOt = (g) => { nota(700, g, 0.13, 'sawtooth', 0.26, 1250); nota(900, g + 0.16, 0.2, 'sawtooth', 0.26, 620); };
+  const yarasaOt = (g) => [0, 0.09, 0.18].forEach((x) => nota(2100, g + x, 0.07, 'triangle', 0.42, 3000));
+  const calSoru = (s, g) => cal(() => {
+    if (s.bicim === 'karar') { papaganOt(g); yarasaOt(g + 0.45); } else if (s.tur === 'es') papaganOt(g); else yarasaOt(g);
+  });
 
   // ---------- yardımcılar ----------
   function el(etiket, sinif, metin) {
@@ -478,11 +498,11 @@ document.querySelectorAll('[data-gorsel]').forEach((e)=>{e.src=G[e.dataset.gorse
 
   // ---------- akış ----------
   function basla(yeniMod) {
-    sesiHazirla();
+    calBasla();
     mod = yeniMod; sorular = oyunKur(mod); sira = 0; yildiz = 0; sonuc = [];
     clearTimeout(sayac); bekleyen = null;
     ekran('oyun');
-    soruGoster();
+    soruGoster(0.6);
   }
 
   function ustGuncelle() {
@@ -492,8 +512,9 @@ document.querySelectorAll('[data-gorsel]').forEach((e)=>{e.src=G[e.dataset.gorse
     $('noktalar').replaceChildren(...sorular.map((q, i) => el('i', [i < sira ? (sonuc[i] ? 'yildizli' : 'tamam') : '', i === sira ? 'simdi' : '', q.ilk && i ? 'ara' : ''].join(' ').trim())));
   }
 
-  function soruGoster() {
+  function soruGoster(gecikme) {
     const s = sorular[sira];
+    calSoru(s, gecikme || 0);
     yanlisVar = false; kilit = false;
     govde.dataset.sahne = s.bicim === 'karar' ? 'iki' : s.tur;
     ustGuncelle();
@@ -598,7 +619,7 @@ document.querySelectorAll('[data-gorsel]').forEach((e)=>{e.src=G[e.dataset.gorse
   $('devam').addEventListener('click', () => { ekran('oyun'); if (bekleyen) sonra(600, bekleyen); });
   $('ses').addEventListener('click', () => {
     sesAcik = !sesAcik; $('ses').textContent = sesAcik ? '🔊' : '🔇'; $('ses').setAttribute('aria-pressed', sesAcik);
-    if (sesAcik) sesiHazirla();
+    if (sesAcik) calDogru(); else if (ses) ses.suspend();
   });
   document.addEventListener('contextmenu', (e) => e.preventDefault());
 
